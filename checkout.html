@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout — Ho3 Hair Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="page-enter">
+    <div class="wrap page" id="checkout-root"></div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module">
+    import { boot, cart, money, esc } from "./assets/js/app.js";
+    boot();
+
+    const root = document.getElementById("checkout-root");
+
+    function render() {
+      if (cart.items.length === 0) {
+        root.innerHTML = `<div class="empty">
+          <p class="font-display" style="font-size:1.5rem">Your bag is empty</p>
+          <p class="small muted" style="margin-top:.25rem">Add something to your bag before checking out.</p>
+          <a href="shop.html" class="btn" style="margin-top:1.25rem">Browse the shop</a>
+        </div>`;
+        return;
+      }
+      root.innerHTML = `
+        <a href="cart.html" class="row gap-2 small muted" style="width:fit-content">← Back to cart</a>
+        <h1 style="font-size:clamp(2.25rem,5vw,3rem);margin-top:1rem">Checkout</h1>
+        <div class="story-grid" style="margin-top:2rem;align-items:start">
+          <form id="checkout-form" class="card card-pad stack gap-5">
+            <div class="grid-cards" style="margin-top:0;grid-template-columns:1fr 1fr;gap:1rem">
+              <div class="field" style="grid-column:1/-1">
+                <label class="label" for="name">Full name</label>
+                <input id="name" class="input" required maxlength="120">
+              </div>
+              <div class="field">
+                <label class="label" for="email">Email</label>
+                <input id="email" class="input" type="email" required maxlength="160">
+              </div>
+              <div class="field">
+                <label class="label" for="phone">Phone</label>
+                <input id="phone" class="input" type="tel" required maxlength="40">
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">How would you like to get it?</span>
+              <div class="grid-cards" style="margin-top:0;grid-template-columns:repeat(3,1fr);gap:.5rem">
+                ${[
+                  { v: "pickup", l: "Pickup", d: "Collect at the salon" },
+                  { v: "salon", l: "At the salon", d: "Pay & collect in person" },
+                  { v: "delivery", l: "Delivery", d: "We'll arrange delivery" },
+                ].map((o, i) => `
+                  <button type="button" class="fulfil press" data-v="${o.v}" style="border:1px solid ${i === 0 ? "var(--accent)" : "var(--border)"};border-radius:.75rem;padding:.75rem;text-align:left;background:${i === 0 ? "color-mix(in srgb,var(--accent) 10%,transparent)" : "transparent"}">
+                    <p class="small" style="font-weight:500">${o.l}</p>
+                    <p class="xs muted">${o.d}</p>
+                  </button>`).join("")}
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="note">Note (optional)</label>
+              <textarea id="note" class="textarea" rows="3" maxlength="1000" placeholder="Anything we should know about your order?"></textarea>
+            </div>
+            <div id="error" class="alert-error hidden"></div>
+            <button type="submit" class="btn btn-lg btn-block">Place order · ${money(cart.subtotalCents)}</button>
+            <p class="xs muted center">No card is charged online. You pay at the salon or on delivery.</p>
+          </form>
+          <aside class="card card-pad" style="height:fit-content">
+            <h2 class="font-display" style="font-size:1.25rem">Your order</h2>
+            <div class="stack gap-3 small" style="margin-top:1rem">
+              ${cart.items.map((it) => `<div class="row between gap-3"><span class="muted">${esc(it.name)} × ${it.qty}</span><span>${money(it.priceCents * it.qty)}</span></div>`).join("")}
+            </div>
+            <div class="row between" style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem;font-weight:500">
+              <span>Total</span><span class="font-display" style="font-size:1.5rem">${money(cart.subtotalCents)}</span>
+            </div>
+          </aside>
+        </div>`;
+
+      let fulfilment = "pickup";
+      root.querySelectorAll(".fulfil").forEach((b) => b.addEventListener("click", () => {
+        fulfilment = b.dataset.v;
+        root.querySelectorAll(".fulfil").forEach((x) => {
+          const on = x === b;
+          x.style.borderColor = on ? "var(--accent)" : "var(--border)";
+          x.style.background = on ? "color-mix(in srgb,var(--accent) 10%,transparent)" : "transparent";
+        });
+      }));
+
+      document.getElementById("checkout-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("name").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const note = document.getElementById("note").value.trim();
+        if (!name || !email || !phone) return;
+        const orderNo = "HO3-" + Date.now().toString(36).toUpperCase().slice(-6);
+        const order = {
+          orderNo, customerName: name, customerEmail: email, customerPhone: phone,
+          note, fulfilment, items: cart.items.map((i) => ({ ...i })), subtotalCents: cart.subtotalCents,
+          createdAt: new Date().toISOString(),
+        };
+        try {
+          const all = JSON.parse(localStorage.getItem("ho3_orders_v1") || "[]");
+          all.unshift(order);
+          localStorage.setItem("ho3_orders_v1", JSON.stringify(all.slice(0, 100)));
+        } catch { /* ignore */ }
+        cart.clear();
+        location.href = `order.html?no=${encodeURIComponent(orderNo)}`;
+      });
+    }
+    render();
+  </script>
+</body>
+</html>

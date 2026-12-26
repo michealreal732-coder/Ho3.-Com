@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop — Ho3 Hair Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="page-enter">
+    <div class="wrap page">
+      <div class="row between wrap-gap gap-4" style="align-items:flex-end">
+        <div>
+          <p class="eyebrow">The shop</p>
+          <h1 style="font-size:clamp(2.25rem,5vw,3rem);margin-top:.5rem">Products &amp; services</h1>
+        </div>
+        <p class="small muted" style="max-width:24rem">Take-home hair care and salon services — add products to your bag or book a service in the chair.</p>
+      </div>
+
+      <div class="card row wrap-gap gap-3" style="margin-top:2rem;padding:1rem;align-items:center">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="q" class="input pill-input" placeholder="Search products and services…" aria-label="Search the shop">
+        </div>
+        <div class="row gap-2" style="border:1px solid var(--border);border-radius:999px;padding:.25rem">
+          <button type="button" class="btn btn-sm" data-kind="all">All</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-kind="product">Products</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-kind="service">Services</button>
+        </div>
+        <select id="sort" class="select" style="width:auto;height:2.75rem;border-radius:999px" aria-label="Sort items">
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
+
+      <div id="shop-grid" class="grid-cards cols-3"></div>
+    </div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module">
+    import { boot, cart, money, esc, initReveal, initTilt } from "./assets/js/app.js";
+    import { PRODUCTS } from "./assets/js/data.js";
+
+    boot();
+    let kind = "all", q = "", sort = "featured";
+
+    function render() {
+      let list = PRODUCTS.filter((p) => p.active !== false);
+      if (kind !== "all") list = list.filter((p) => p.kind === kind);
+      if (q.trim()) {
+        const s = q.trim().toLowerCase();
+        list = list.filter((p) => (p.name + " " + p.shortDescription + " " + p.category).toLowerCase().includes(s));
+      }
+      if (sort === "price-asc") list.sort((a, b) => a.priceCents - b.priceCents);
+      if (sort === "price-desc") list.sort((a, b) => b.priceCents - a.priceCents);
+      if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
+      if (sort === "featured") list.sort((a, b) => Number(b.featured) - Number(a.featured));
+
+      const grid = document.getElementById("shop-grid");
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+          <p class="font-display" style="font-size:1.5rem">Nothing matches that search</p>
+          <p class="small muted" style="margin-top:.25rem">Try a different word, or clear the filters to see everything.</p>
+          <button type="button" class="btn btn-outline" style="margin-top:1rem" id="clear-filters">Clear filters</button>
+        </div>`;
+        document.getElementById("clear-filters").addEventListener("click", () => {
+          q = ""; kind = "all"; document.getElementById("q").value = "";
+          document.querySelectorAll("[data-kind]").forEach((b) => {
+            b.classList.toggle("btn-ghost", b.dataset.kind !== "all");
+          });
+          render();
+        });
+        return;
+      }
+      grid.innerHTML = list.map((p, i) => `
+        <div class="reveal reveal-depth" style="transition-delay:${(i % 6) * 60}ms">
+          <div class="tilt3d tilt3d-glare" style="height:100%;border-radius:1rem">
+            <div class="pcard lift">
+              <a href="product.html?slug=${encodeURIComponent(p.slug)}" class="pcard-media relative">
+                <img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy">
+                <span class="pcard-tag">${p.kind === "service" ? "Service" : esc(p.category)}</span>
+              </a>
+              <div class="pcard-body" style="padding:1.25rem">
+                <a href="product.html?slug=${encodeURIComponent(p.slug)}" class="pcard-name" style="font-size:1.25rem">${esc(p.name)}</a>
+                <p class="pcard-desc" style="font-size:.875rem">${esc(p.shortDescription)}</p>
+                <div class="pcard-foot">
+                  <div>
+                    <p style="font-weight:500">${money(p.priceCents)}</p>
+                    ${p.kind === "service" && p.durationMin ? `<p class="xs muted">${p.durationMin} min</p>` : ""}
+                  </div>
+                  ${p.kind === "service"
+                    ? `<a href="book.html?service=${encodeURIComponent(p.slug)}" class="pcard-add">Book</a>`
+                    : `<button type="button" class="pcard-add" data-add="${esc(p.id)}">Add to bag</button>`}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`).join("");
+
+      grid.querySelectorAll("[data-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = PRODUCTS.find((x) => x.id === btn.dataset.add);
+          if (p) cart.add({ productId: p.id, name: p.name, kind: p.kind, priceCents: p.priceCents, imageUrl: p.imageUrl });
+        });
+      });
+      initReveal(grid);
+      initTilt(grid);
+    }
+
+    document.getElementById("q").addEventListener("input", (e) => { q = e.target.value; render(); });
+    document.getElementById("sort").addEventListener("change", (e) => { sort = e.target.value; render(); });
+    document.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
+      kind = b.dataset.kind;
+      document.querySelectorAll("[data-kind]").forEach((x) => {
+        x.classList.toggle("btn-ghost", x !== b);
+        x.classList.toggle("btn", x === b);
+      });
+      render();
+    }));
+    render();
+  </script>
+</body>
+</html>

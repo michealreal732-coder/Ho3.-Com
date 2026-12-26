@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booking confirmed — Ho3 Hair Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="page-enter">
+    <div class="wrap page" id="booking-root"></div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module">
+    import { boot, money, esc, whatsappLink } from "./assets/js/app.js";
+    boot();
+
+    const ref = new URLSearchParams(location.search).get("ref") || "";
+    let b = null;
+    try {
+      b = JSON.parse(localStorage.getItem("ho3_bookings_v1") || "[]").find((x) => x.ref === ref) || null;
+    } catch { /* ignore */ }
+
+    const root = document.getElementById("booking-root");
+    if (!b) {
+      root.innerHTML = `<div class="empty">
+        <p class="font-display" style="font-size:1.5rem">We couldn't find that booking</p>
+        <p class="small muted" style="margin-top:.25rem">Bookings are saved in this browser. If you booked elsewhere, message us on WhatsApp.</p>
+        <a href="book.html" class="btn" style="margin-top:1.25rem">Book an appointment</a>
+      </div>`;
+    } else {
+      root.innerHTML = `
+        <div class="card card-pad" style="max-width:40rem;margin:0 auto">
+          <div class="empty-icon" style="margin:0 0 1rem;background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <p class="eyebrow">Booking received</p>
+          <h1 style="font-size:clamp(1.875rem,4vw,2.5rem);margin-top:.5rem">See you soon, ${esc(b.customerName.split(" ")[0])}.</h1>
+          <p class="small muted" style="margin-top:.5rem">Your reference is <strong>${esc(b.ref)}</strong>. We'll confirm your slot by phone or WhatsApp.</p>
+          <div class="stack gap-2 small" style="margin-top:1.5rem;border-top:1px solid var(--border);padding-top:1.25rem">
+            <div class="row between gap-3"><span class="muted">Service</span><span>${esc(b.serviceName)}</span></div>
+            <div class="row between gap-3"><span class="muted">Date</span><span>${esc(b.date)}</span></div>
+            <div class="row between gap-3"><span class="muted">Time</span><span>${esc(b.time)}</span></div>
+            <div class="row between gap-3" style="font-weight:500;border-top:1px solid var(--border);padding-top:.75rem"><span>Price</span><span class="font-display" style="font-size:1.5rem">${money(b.priceCents)}</span></div>
+          </div>
+          <p class="xs muted" style="margin-top:1rem">No payment was taken online — you pay at the salon.</p>
+          <div class="row wrap-gap gap-3" style="margin-top:1.5rem">
+            <a href="${whatsappLink(`Hello Ho3 Hair Salon, I just booked ${b.serviceName} on ${b.date} at ${b.time} (ref ${b.ref}).`)}" target="_blank" rel="noreferrer" class="btn">Message us on WhatsApp</a>
+            <a href="index.html" class="btn btn-outline">Back to home</a>
+          </div>
+        </div>`;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner dashboard — Ho3 Hair Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="page-enter">
+    <div class="wrap page">
+      <p class="eyebrow">Owner dashboard</p>
+      <h1 style="font-size:clamp(2.25rem,5vw,3rem);margin-top:.5rem">Salon control</h1>
+      <p class="small muted" style="margin-top:.5rem;max-width:40rem">
+        This static build has no server, so settings here are saved in this browser only. Edit the popup, then open the site in the same browser to see it.
+      </p>
+
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab active" data-tab="popup">Popup</button>
+        <button type="button" class="admin-tab" data-tab="orders">Orders</button>
+        <button type="button" class="admin-tab" data-tab="bookings">Bookings</button>
+      </div>
+
+      <section class="admin-panel" id="panel-popup">
+        <div class="story-grid" style="align-items:start">
+          <form id="popup-form" class="card card-pad stack gap-4">
+            <label class="switch">
+              <input type="checkbox" id="p-enabled">
+              <span class="switch-track"></span>
+              <span class="small" style="font-weight:500">Show the popup on the site</span>
+            </label>
+            <div class="field">
+              <label class="label" for="p-title">Title</label>
+              <input id="p-title" class="input" maxlength="120">
+            </div>
+            <div class="field">
+              <label class="label" for="p-body">Message</label>
+              <textarea id="p-body" class="textarea" rows="4" maxlength="600"></textarea>
+            </div>
+            <div class="field">
+              <label class="label" for="p-image">Image URL (optional)</label>
+              <input id="p-image" class="input" placeholder="assets/img/salon1.jpg or https://…">
+            </div>
+            <div class="grid-cards" style="margin-top:0;grid-template-columns:1fr 1fr;gap:1rem">
+              <div class="field">
+                <label class="label" for="p-cta-label">Button label</label>
+                <input id="p-cta-label" class="input" maxlength="40">
+              </div>
+              <div class="field">
+                <label class="label" for="p-cta-href">Button link</label>
+                <input id="p-cta-href" class="input" placeholder="book.html">
+              </div>
+            </div>
+            <div class="grid-cards" style="margin-top:0;grid-template-columns:1fr 1fr;gap:1rem">
+              <div class="field">
+                <label class="label" for="p-frequency">When it shows</label>
+                <select id="p-frequency" class="select">
+                  <option value="once_per_session">Once per visit</option>
+                  <option value="once_per_day">Once per day</option>
+                  <option value="every_visit">Every page load</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label" for="p-pages">Where it shows</label>
+                <select id="p-pages" class="select">
+                  <option value="all">All pages</option>
+                  <option value="home">Home page only</option>
+                  <option value="shop">Shop page only</option>
+                </select>
+              </div>
+            </div>
+            <div class="row wrap-gap gap-3">
+              <button type="submit" class="btn">Save popup</button>
+              <button type="button" class="btn btn-outline" id="p-reset">Reset to default</button>
+            </div>
+            <div id="p-saved" class="alert-ok hidden">Saved. Open the site in this browser to see it.</div>
+          </form>
+
+          <div class="preview-box">
+            <p class="eyebrow">Live preview</p>
+            <div class="popup-card" style="margin-top:1rem;max-width:none;animation:none">
+              <div class="popup-img" id="pv-img-wrap" style="display:none"><img id="pv-img" alt=""></div>
+              <div class="popup-body">
+                <h2 class="font-display" id="pv-title"></h2>
+                <p id="pv-body"></p>
+                <div class="row wrap-gap gap-3" style="margin-top:1.25rem">
+                  <span class="btn" id="pv-cta"></span>
+                  <span class="btn btn-ghost">Dismiss</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel hidden" id="panel-orders">
+        <div class="card" style="overflow-x:auto"><div id="orders-root" style="padding:1rem"></div></div>
+      </section>
+
+      <section class="admin-panel hidden" id="panel-bookings">
+        <div class="card" style="overflow-x:auto"><div id="bookings-root" style="padding:1rem"></div></div>
+      </section>
+    </div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module">
+    import { boot, getPopupConfig, savePopupConfig, money, esc } from "./assets/js/app.js";
+    import { DEFAULT_POPUP } from "./assets/js/data.js";
+    boot();
+
+    const $ = (id) => document.getElementById(id);
+    const fields = ["enabled", "title", "body", "imageUrl", "ctaLabel", "ctaHref", "frequency", "pages"];
+
+    function fill(cfg) {
+      $("p-enabled").checked = !!cfg.enabled;
+      $("p-title").value = cfg.title || "";
+      $("p-body").value = cfg.body || "";
+      $("p-image").value = cfg.imageUrl || "";
+      $("p-cta-label").value = cfg.ctaLabel || "";
+      $("p-cta-href").value = cfg.ctaHref || "";
+      $("p-frequency").value = cfg.frequency || "once_per_session";
+      $("p-pages").value = cfg.pages || "all";
+      preview();
+    }
+    function read() {
+      return {
+        enabled: $("p-enabled").checked,
+        title: $("p-title").value.trim(),
+        body: $("p-body").value.trim(),
+        imageUrl: $("p-image").value.trim(),
+        ctaLabel: $("p-cta-label").value.trim(),
+        ctaHref: $("p-cta-href").value.trim(),
+        frequency: $("p-frequency").value,
+        pages: $("p-pages").value,
+      };
+    }
+    function preview() {
+      const c = read();
+      $("pv-title").textContent = c.title || "Popup title";
+      $("pv-body").textContent = c.body || "Your message appears here.";
+      $("pv-cta").textContent = c.ctaLabel || "Button";
+      $("pv-cta").style.display = c.ctaLabel ? "" : "none";
+      if (c.imageUrl) { $("pv-img").src = c.imageUrl; $("pv-img-wrap").style.display = ""; }
+      else $("pv-img-wrap").style.display = "none";
+    }
+    fields.forEach((f) => {
+      const el = f === "enabled" ? $("p-enabled") : $("p-" + f.replace("imageUrl", "image").replace("ctaLabel", "cta-label").replace("ctaHref", "cta-href"));
+      el.addEventListener("input", preview);
+      el.addEventListener("change", preview);
+    });
+    $("popup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      savePopupConfig(read());
+      $("p-saved").classList.remove("hidden");
+      setTimeout(() => $("p-saved").classList.add("hidden"), 2500);
+    });
+    $("p-reset").addEventListener("click", () => { savePopupConfig({ ...DEFAULT_POPUP }); fill({ ...DEFAULT_POPUP }); });
+    fill(getPopupConfig());
+
+    document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("active", x === b));
+      ["popup", "orders", "bookings"].forEach((t) => $("panel-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+    }));
+
+    function loadList(key) {
+      try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
+    }
+    const orders = loadList("ho3_orders_v1");
+    $("orders-root").innerHTML = orders.length === 0
+      ? `<div class="empty" style="border:0"><p class="font-display" style="font-size:1.25rem">No orders in this browser yet</p><p class="small muted" style="margin-top:.25rem">Orders placed on this device appear here.</p></div>`
+      : `<table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Fulfilment</th></tr></thead><tbody>
+          ${orders.map((o) => `<tr>
+            <td><strong>${esc(o.orderNo)}</strong><br><span class="xs muted">${esc((o.createdAt || "").slice(0, 10))}</span></td>
+            <td>${esc(o.customerName)}<br><span class="xs muted">${esc(o.customerPhone)}</span></td>
+            <td>${o.items.map((i) => esc(i.name) + " × " + i.qty).join("<br>")}</td>
+            <td>${money(o.subtotalCents)}</td>
+            <td>${esc(o.fulfilment)}</td>
+          </tr>`).join("")}
+        </tbody></table>`;
+
+    const bookings = loadList("ho3_bookings_v1");
+    $("bookings-root").innerHTML = bookings.length === 0
+      ? `<div class="empty" style="border:0"><p class="font-display" style="font-size:1.25rem">No bookings in this browser yet</p><p class="small muted" style="margin-top:.25rem">Bookings made on this device appear here.</p></div>`
+      : `<table class="table"><thead><tr><th>Ref</th><th>Customer</th><th>Service</th><th>Date</th><th>Time</th></tr></thead><tbody>
+          ${bookings.map((b) => `<tr>
+            <td><strong>${esc(b.ref)}</strong></td>
+            <td>${esc(b.customerName)}<br><span class="xs muted">${esc(b.customerPhone)}</span></td>
+            <td>${esc(b.serviceName)}</td>
+            <td>${esc(b.date)}</td>
+            <td>${esc(b.time)}</td>
+          </tr>`).join("")}
+        </tbody></table>`;
+  </script>
+</body>
+</html>

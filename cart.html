@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart — Ho3 Hair Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="page-enter">
+    <div class="wrap page">
+      <p class="eyebrow">Your bag</p>
+      <h1 style="font-size:clamp(2.25rem,5vw,3rem);margin-top:.5rem">Cart</h1>
+      <div id="cart-root" style="margin-top:2rem"></div>
+    </div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module">
+    import { boot, cart, money, esc } from "./assets/js/app.js";
+    boot();
+
+    function render() {
+      const root = document.getElementById("cart-root");
+      const items = cart.items;
+      if (items.length === 0) {
+        root.innerHTML = `<div class="empty">
+          <div class="empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg></div>
+          <p class="font-display" style="font-size:1.5rem">Your bag is empty</p>
+          <p class="small muted" style="margin-top:.25rem">Browse the shop to add hair products, or book a salon service.</p>
+          <div class="row wrap-gap gap-3" style="justify-content:center;margin-top:1.25rem">
+            <a href="shop.html" class="btn">Browse the shop</a>
+            <a href="book.html" class="btn btn-outline">Book a service</a>
+          </div>
+        </div>`;
+        return;
+      }
+      root.innerHTML = `
+        <div class="story-grid" style="grid-template-columns:1fr;align-items:start">
+          <div style="display:grid;gap:1.25rem;grid-template-columns:1fr" class="cart-layout">
+            <div class="stack gap-3">
+              ${items.map((it) => `
+                <div class="cart-line anim-fade-up" style="padding:1rem;gap:1rem">
+                  <a href="product.html?slug=${encodeURIComponent(it.productId)}" class="cart-thumb" style="width:6rem;height:6rem">
+                    ${it.imageUrl ? `<img src="${esc(it.imageUrl)}" alt="${esc(it.name)}">` : ""}
+                  </a>
+                  <div class="grow min0">
+                    <p class="font-display" style="font-size:1.125rem;line-height:1.2">${esc(it.name)}</p>
+                    <p class="xs muted">${it.kind === "service" ? "Salon service" : "Product"}</p>
+                    <div class="row between wrap-gap gap-3" style="margin-top:.75rem">
+                      <div class="qty">
+                        <button type="button" data-qty="-1" data-id="${esc(it.productId)}" aria-label="Decrease quantity">−</button>
+                        <span class="tabular">${it.qty}</span>
+                        <button type="button" data-qty="1" data-id="${esc(it.productId)}" aria-label="Increase quantity">+</button>
+                      </div>
+                      <div class="row gap-4">
+                        <span style="font-weight:500">${money(it.priceCents * it.qty)}</span>
+                        <button type="button" class="link-btn" data-remove="${esc(it.productId)}" aria-label="Remove ${esc(it.name)}">✕</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>`).join("")}
+              <button type="button" id="clear" class="link-btn xs" style="width:fit-content;text-decoration:underline">Clear bag</button>
+            </div>
+            <aside class="card card-pad" style="height:fit-content">
+              <h2 class="font-display" style="font-size:1.25rem">Order summary</h2>
+              <div class="stack gap-2 small" style="margin-top:1rem">
+                <div class="row between"><span class="muted">Items (${cart.count})</span><span>${money(cart.subtotalCents)}</span></div>
+                <div class="row between"><span class="muted">Delivery</span><span>Calculated at pickup</span></div>
+                <div class="row between" style="border-top:1px solid var(--border);padding-top:.75rem;margin-top:.25rem;font-weight:500">
+                  <span>Total</span><span class="font-display" style="font-size:1.5rem">${money(cart.subtotalCents)}</span>
+                </div>
+              </div>
+              <p class="xs muted" style="margin-top:.75rem">Pay at the salon or on delivery — no card is charged online.</p>
+              <a href="checkout.html" class="btn btn-lg btn-block" style="margin-top:1.25rem">Continue to checkout →</a>
+              <a href="shop.html" class="btn btn-ghost btn-block" style="margin-top:.5rem">Keep shopping</a>
+            </aside>
+          </div>
+        </div>`;
+      root.querySelectorAll("[data-qty]").forEach((b) => b.addEventListener("click", () => {
+        const it = cart.items.find((i) => i.productId === b.dataset.id);
+        if (it) cart.setQty(it.productId, it.qty + Number(b.dataset.qty));
+      }));
+      root.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", () => cart.remove(b.dataset.remove)));
+      document.getElementById("clear").addEventListener("click", () => cart.clear());
+    }
+
+    render();
+    document.addEventListener("cart:change", render);
+  </script>
+</body>
+</html>

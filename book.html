@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book an appointment — Ho3 Hair Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+  <main class="page-enter">
+    <div class="wrap page">
+      <div style="max-width:42rem">
+        <p class="eyebrow">Appointments</p>
+        <h1 style="font-size:clamp(2.25rem,5vw,3rem);margin-top:.5rem">Book your chair</h1>
+        <p class="small muted" style="margin-top:.75rem">Choose a service, pick a date and time, and we'll confirm your slot. Prefer to chat? Message us on WhatsApp.</p>
+      </div>
+
+      <form id="book-form" class="story-grid" style="margin-top:2rem;align-items:start">
+        <div class="stack gap-5">
+          <section class="card card-pad">
+            <h2 class="font-display row gap-2" style="font-size:1.25rem">1. Choose a service</h2>
+            <div id="service-list" class="grid-cards" style="margin-top:1rem;grid-template-columns:1fr 1fr;gap:.75rem"></div>
+          </section>
+          <section class="card card-pad">
+            <h2 class="font-display row gap-2" style="font-size:1.25rem">2. Pick a date &amp; time</h2>
+            <div class="grid-cards" style="margin-top:1rem;grid-template-columns:1fr 1fr;gap:1rem">
+              <div class="field">
+                <label class="label" for="date">Date</label>
+                <input id="date" class="input" type="date" required>
+              </div>
+              <div class="field">
+                <span class="label">Time</span>
+                <div id="time-list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem"></div>
+              </div>
+            </div>
+          </section>
+          <section class="card card-pad">
+            <h2 class="font-display" style="font-size:1.25rem">3. Your details</h2>
+            <div class="grid-cards" style="margin-top:1rem;grid-template-columns:1fr 1fr;gap:1rem">
+              <div class="field" style="grid-column:1/-1">
+                <label class="label" for="bname">Full name</label>
+                <input id="bname" class="input" required maxlength="120">
+              </div>
+              <div class="field">
+                <label class="label" for="bemail">Email</label>
+                <input id="bemail" class="input" type="email" required maxlength="160">
+              </div>
+              <div class="field">
+                <label class="label" for="bphone">Phone</label>
+                <input id="bphone" class="input" type="tel" required maxlength="40">
+              </div>
+              <div class="field" style="grid-column:1/-1">
+                <label class="label" for="bnote">Note (optional)</label>
+                <textarea id="bnote" class="textarea" rows="3" maxlength="1000" placeholder="Hair type, inspiration, anything we should know?"></textarea>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="card card-pad" style="height:fit-content">
+          <h2 class="font-display" style="font-size:1.25rem">Your booking</h2>
+          <div class="stack gap-2 small" style="margin-top:1rem">
+            <div class="row between gap-3"><span class="muted">Service</span><span id="sum-service" style="text-align:right">—</span></div>
+            <div class="row between gap-3"><span class="muted">Date</span><span id="sum-date">—</span></div>
+            <div class="row between gap-3"><span class="muted">Time</span><span id="sum-time">—</span></div>
+            <div class="row between gap-3" style="border-top:1px solid var(--border);padding-top:.75rem;font-weight:500"><span>Price</span><span id="sum-price">—</span></div>
+          </div>
+          <div id="book-error" class="alert-error hidden" style="margin-top:1rem"></div>
+          <button type="submit" class="btn btn-lg btn-block" style="margin-top:1.25rem">Confirm booking</button>
+          <p class="xs muted center" style="margin-top:.75rem">No payment is taken online. You pay at the salon.</p>
+          <a href="https://wa.me/2348028831679?text=Hello%20Ho3%20Hair%20Salon%2C%20I%27d%20like%20to%20ask%20about%20your%20services." target="_blank" rel="noreferrer" class="btn btn-ghost btn-block" style="margin-top:.5rem">Ask on WhatsApp</a>
+        </aside>
+      </form>
+    </div>
+  </main>
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module">
+    import { boot, money, esc, todayISO } from "./assets/js/app.js";
+    import { PRODUCTS, TIME_SLOTS } from "./assets/js/data.js";
+    boot();
+
+    const services = PRODUCTS.filter((p) => p.kind === "service");
+    const preselect = new URLSearchParams(location.search).get("service") || "";
+    let serviceSlug = services.some((s) => s.slug === preselect) ? preselect : "";
+    let time = "";
+
+    const dateEl = document.getElementById("date");
+    dateEl.min = todayISO();
+    dateEl.value = todayISO();
+
+    function renderServices() {
+      document.getElementById("service-list").innerHTML = services.map((s) => `
+        <button type="button" class="press" data-slug="${esc(s.slug)}" style="border:1px solid ${serviceSlug === s.slug ? "var(--accent)" : "var(--border)"};background:${serviceSlug === s.slug ? "color-mix(in srgb,var(--accent) 10%,transparent)" : "transparent"};border-radius:.75rem;padding:1rem;text-align:left">
+          <p class="small" style="font-weight:500">${esc(s.name)}</p>
+          <p class="xs muted" style="margin-top:.25rem">${s.durationMin ? s.durationMin + " min · " : ""}${money(s.priceCents)}</p>
+        </button>`).join("");
+      document.querySelectorAll("[data-slug]").forEach((b) => b.addEventListener("click", () => {
+        serviceSlug = b.dataset.slug; renderServices(); updateSummary();
+      }));
+    }
+    function renderTimes() {
+      document.getElementById("time-list").innerHTML = TIME_SLOTS.map((t) => `
+        <button type="button" class="press tabular" data-time="${t}" style="border:1px solid ${time === t ? "var(--accent)" : "var(--border)"};background:${time === t ? "var(--accent)" : "transparent"};color:${time === t ? "var(--accent-foreground)" : "inherit"};border-radius:.5rem;padding:.5rem 0;font-size:.75rem">${t}</button>`).join("");
+      document.querySelectorAll("[data-time]").forEach((b) => b.addEventListener("click", () => {
+        time = b.dataset.time; renderTimes(); updateSummary();
+      }));
+    }
+    function updateSummary() {
+      const s = services.find((x) => x.slug === serviceSlug);
+      document.getElementById("sum-service").textContent = s ? s.name : "—";
+      document.getElementById("sum-date").textContent = dateEl.value || "—";
+      document.getElementById("sum-time").textContent = time || "—";
+      document.getElementById("sum-price").textContent = s ? money(s.priceCents) : "—";
+    }
+    dateEl.addEventListener("change", updateSummary);
+
+    document.getElementById("book-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const err = document.getElementById("book-error");
+      const s = services.find((x) => x.slug === serviceSlug);
+      const name = document.getElementById("bname").value.trim();
+      const email = document.getElementById("bemail").value.trim();
+      const phone = document.getElementById("bphone").value.trim();
+      const note = document.getElementById("bnote").value.trim();
+      if (!s) { err.textContent = "Please choose a service."; err.classList.remove("hidden"); return; }
+      if (!time) { err.textContent = "Please choose a time."; err.classList.remove("hidden"); return; }
+      if (!name || !email || !phone) return;
+      const ref = "BK-" + Date.now().toString(36).toUpperCase().slice(-6);
+      const booking = { ref, serviceName: s.name, serviceSlug: s.slug, priceCents: s.priceCents, date: dateEl.value, time, customerName: name, customerEmail: email, customerPhone: phone, note, createdAt: new Date().toISOString() };
+      try {
+        const all = JSON.parse(localStorage.getItem("ho3_bookings_v1") || "[]");
+        all.unshift(booking);
+        localStorage.setItem("ho3_bookings_v1", JSON.stringify(all.slice(0, 100)));
+      } catch { /* ignore */ }
+      location.href = `booking.html?ref=${encodeURIComponent(ref)}`;
+    });
+
+    renderServices(); renderTimes(); updateSummary();
+  </script>
+</body>
+</html>
